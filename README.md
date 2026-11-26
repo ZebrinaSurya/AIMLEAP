@@ -4,7 +4,7 @@ An enterprise-grade, production-minded headless Lead Management Dashboard utiliz
 
 ---
 
-## Project Overview & Objective
+## 🎯 Project Overview & Objective
 
 The objective of this assignment is to build a scalable, decoupled web application where:
 - **WordPress (Backend)** provides Custom Post Types (`lms_lead`, `lms_service`), custom REST API routes under `/wp-json/lead-management/v1/`, form sanitization/validation, capability-based access control, and full WordPress Admin management tools (custom columns, filters, and meta boxes).
@@ -12,7 +12,7 @@ The objective of this assignment is to build a scalable, decoupled web applicati
 
 ---
 
-## Architecture & Technology Stack
+## 🏗️ Architecture & Technology Stack
 
 ```
 wp-react-lead-management/
@@ -71,7 +71,7 @@ wp-react-lead-management/
 
 ---
 
-## How to Run the Application
+## 🚀 How to Run the Application
 
 You can run the application in **three different modes** depending on your local environment:
 
@@ -124,7 +124,7 @@ You can run the application in **three different modes** depending on your local
 
 ---
 
-## Features & Walkthrough
+## 📊 Features & Walkthrough
 
 ### 1. Executive Analytics Dashboard
 - **Real-Time KPIs**: Total Leads count, In-Negotiation pipeline, Converted Won deals, Total Pipeline Value ($), Conversion Rate (%).
@@ -166,7 +166,7 @@ You can run the application in **three different modes** depending on your local
 
 ---
 
-## WordPress REST API Reference
+## 🔌 WordPress REST API Reference
 
 All endpoints are namespaced under `/wp-json/lead-management/v1/`:
 
@@ -187,7 +187,7 @@ All endpoints are namespaced under `/wp-json/lead-management/v1/`:
 
 ---
 
-## Security & Best Practices
+## 🔒 Security & Best Practices
 
 1. **Strict Sanitization & Escaping**: All inputs are sanitized using `sanitize_text_field`, `sanitize_email`, `wp_kses_post`, and `floatval`.
 2. **REST API Schema Validation**: Request arguments define `validate_callback` and `sanitize_callback`.
@@ -198,7 +198,7 @@ All endpoints are namespaced under `/wp-json/lead-management/v1/`:
 
 ---
 
-## Testing Verification
+## 🧪 Testing Verification
 
 - **PHP Syntax**: All plugin and server files verified with `php -l` (0 errors).
 - **TypeScript & Build**: Production build verified with `npm run build` (0 TypeScript errors).

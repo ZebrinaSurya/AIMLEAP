@@ -1,0 +1,657 @@
+import React, { useState } from 'react';
+import {
+  FileText,
+  Users,
+  Layers,
+  Settings,
+  Database,
+  ExternalLink,
+  ChevronRight,
+  Plus,
+  Search,
+  Filter,
+  CheckCircle2,
+  Clock,
+  Briefcase,
+  ArrowLeft,
+  Server,
+  HelpCircle,
+} from 'lucide-react';
+import { Lead, Service, AnalyticsData, LeadStatus } from '../../types';
+import { formatCurrency, formatDate, STATUS_CONFIG } from '../../utils/formatters';
+import { StatusBadge } from '../common/Badge';
+import { useConfig } from '../../context/ConfigContext';
+import { useToast } from '../../context/ToastContext';
+
+interface WordPressAdminViewProps {
+  leads: Lead[];
+  services: Service[];
+  analytics: AnalyticsData | null;
+  onUpdateLeadStatus: (id: number, status: LeadStatus) => Promise<void>;
+  onAddLeadNote: (id: number, note: string) => Promise<void>;
+  onSaveService: (data: Partial<Service>) => Promise<void>;
+  onRefreshData: () => void;
+  onClose: () => void;
+}
+
+export const WordPressAdminView: React.FC<WordPressAdminViewProps> = ({
+  leads,
+  services,
+  analytics,
+  onUpdateLeadStatus,
+  onAddLeadNote,
+  onSaveService,
+  onRefreshData,
+  onClose,
+}) => {
+  const [currentSubmenu, setCurrentSubmenu] = useState<'overview' | 'leads' | 'services' | 'settings'>('overview');
+  const [selectedLeadForEdit, setSelectedLeadForEdit] = useState<Lead | null>(null);
+  const [leadStatusEdit, setLeadStatusEdit] = useState<LeadStatus>('new');
+  const [leadValueEdit, setLeadValueEdit] = useState<number>(0);
+  const [newNoteText, setNewNoteText] = useState('');
+  const [isSaving, setIsSaving] = useState(false);
+  const [statusFilter, setStatusFilter] = useState('all');
+  const [searchQuery, setSearchQuery] = useState('');
+
+  const { apiUrl, isMockMode, resetToDefaults } = useConfig();
+  const { success, error, info } = useToast();
+
+  const handleEditLeadClick = (lead: Lead) => {
+    setSelectedLeadForEdit(lead);
+    setLeadStatusEdit(lead.status);
+    setLeadValueEdit(lead.estimated_value);
+    setNewNoteText('');
+  };
+
+  const handleSaveLeadMetabox = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!selectedLeadForEdit) return;
+
+    try {
+      setIsSaving(true);
+      if (leadStatusEdit !== selectedLeadForEdit.status) {
+        await onUpdateLeadStatus(selectedLeadForEdit.id, leadStatusEdit);
+      }
+      if (newNoteText.trim()) {
+        await onAddLeadNote(selectedLeadForEdit.id, newNoteText.trim());
+        setNewNoteText('');
+      }
+      success('Post Updated', 'Lead metadata saved to WordPress custom fields.');
+      onRefreshData();
+    } catch {
+      error('Error', 'Failed to save meta fields.');
+    } finally {
+      setIsSaving(false);
+    }
+  };
+
+  const filteredLeads = leads.filter((l) => {
+    const matchStatus = statusFilter === 'all' || l.status === statusFilter;
+    const matchSearch =
+      !searchQuery ||
+      l.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      l.email.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      l.company.toLowerCase().includes(searchQuery.toLowerCase());
+    return matchStatus && matchSearch;
+  });
+
+  return (
+    <div className="fixed inset-0 z-50 bg-[#f0f0f1] text-[#2c3338] font-sans flex flex-col overflow-hidden animate-fade-in">
+      {/* WordPress Top Admin Bar */}
+      <div className="bg-[#1d2327] text-[#c3c4c7] h-8 flex items-center justify-between px-3 text-xs select-none border-b border-[#2c3338] flex-shrink-0">
+        <div className="flex items-center gap-4">
+          <div className="flex items-center gap-1.5 font-bold text-white hover:text-[#72aee6] cursor-pointer">
+            <span className="w-4 h-4 rounded-full bg-[#2271b1] text-white flex items-center justify-center text-[10px] font-black">
+              W
+            </span>
+            <span>WordPress Admin</span>
+          </div>
+
+          <div className="hidden sm:flex items-center gap-3">
+            <span className="text-[#a7aaad]">Lead Management System v1.0.0</span>
+            <span className="text-emerald-400 bg-emerald-950/60 px-1.5 py-0.5 rounded text-[10px] font-mono border border-emerald-800/40">
+              REST API Active (/lead-management/v1)
+            </span>
+          </div>
+        </div>
+
+        <div className="flex items-center gap-3">
+          <button
+            onClick={onClose}
+            className="flex items-center gap-1.5 bg-[#2271b1] hover:bg-[#135e96] text-white px-2.5 py-1 rounded text-xs font-semibold transition"
+          >
+            <ArrowLeft className="w-3.5 h-3.5" />
+            <span>Return to React Dashboard</span>
+          </button>
+        </div>
+      </div>
+
+      {/* Main WordPress Layout (Sidebar + Content) */}
+      <div className="flex-1 flex overflow-hidden">
+        {/* Left WP-Admin Sidebar */}
+        <aside className="w-52 bg-[#1d2327] text-[#a7aaad] flex-shrink-0 flex flex-col justify-between overflow-y-auto select-none border-r border-[#2c3338]">
+          <div className="py-2">
+            <div className="px-4 py-2 text-[11px] font-bold text-[#c3c4c7] uppercase tracking-wider">
+              Administration
+            </div>
+
+            <div className="space-y-0.5">
+              <div
+                onClick={() => {
+                  setSelectedLeadForEdit(null);
+                  setCurrentSubmenu('overview');
+                }}
+                className={`flex items-center gap-3 px-4 py-2.5 text-xs font-semibold cursor-pointer transition ${
+                  currentSubmenu === 'overview' && !selectedLeadForEdit
+                    ? 'bg-[#2271b1] text-white'
+                    : 'text-[#c3c4c7] hover:bg-[#135e96]/30 hover:text-white'
+                }`}
+              >
+                <Database className="w-4 h-4 text-[#72aee6]" />
+                <span>LMS Overview</span>
+              </div>
+
+              <div
+                onClick={() => {
+                  setSelectedLeadForEdit(null);
+                  setCurrentSubmenu('leads');
+                }}
+                className={`flex items-center gap-3 px-4 py-2.5 text-xs font-semibold cursor-pointer transition ${
+                  currentSubmenu === 'leads' || selectedLeadForEdit
+                    ? 'bg-[#2271b1] text-white'
+                    : 'text-[#c3c4c7] hover:bg-[#135e96]/30 hover:text-white'
+                }`}
+              >
+                <Users className="w-4 h-4 text-[#72aee6]" />
+                <span>All Leads ({leads.length})</span>
+              </div>
+
+              <div
+                onClick={() => {
+                  setSelectedLeadForEdit(null);
+                  setCurrentSubmenu('services');
+                }}
+                className={`flex items-center gap-3 px-4 py-2.5 text-xs font-semibold cursor-pointer transition ${
+                  currentSubmenu === 'services' && !selectedLeadForEdit
+                    ? 'bg-[#2271b1] text-white'
+                    : 'text-[#c3c4c7] hover:bg-[#135e96]/30 hover:text-white'
+                }`}
+              >
+                <Layers className="w-4 h-4 text-[#72aee6]" />
+                <span>All Services ({services.length})</span>
+              </div>
+
+              <div
+                onClick={() => {
+                  setSelectedLeadForEdit(null);
+                  setCurrentSubmenu('settings');
+                }}
+                className={`flex items-center gap-3 px-4 py-2.5 text-xs font-semibold cursor-pointer transition ${
+                  currentSubmenu === 'settings' && !selectedLeadForEdit
+                    ? 'bg-[#2271b1] text-white'
+                    : 'text-[#c3c4c7] hover:bg-[#135e96]/30 hover:text-white'
+                }`}
+              >
+                <Settings className="w-4 h-4 text-[#72aee6]" />
+                <span>API &amp; Settings</span>
+              </div>
+            </div>
+
+            {/* Standard WP Dummy Menus for Realism */}
+            <div className="mt-4 pt-4 border-t border-[#2c3338] px-4 space-y-2 text-[11px] text-[#8c8f94]">
+              <div className="flex items-center gap-2 opacity-60">
+                <FileText className="w-3.5 h-3.5" /> Posts
+              </div>
+              <div className="flex items-center gap-2 opacity-60">
+                <Briefcase className="w-3.5 h-3.5" /> Media
+              </div>
+              <div className="flex items-center gap-2 opacity-60">
+                <Users className="w-3.5 h-3.5" /> Users
+              </div>
+              <div className="flex items-center gap-2 opacity-60">
+                <Settings className="w-3.5 h-3.5" /> Plugins
+              </div>
+            </div>
+          </div>
+
+          <div className="p-3 border-t border-[#2c3338] text-[10px] text-[#8c8f94] text-center">
+            WP 6.4 + Headless React
+          </div>
+        </aside>
+
+        {/* Right Content Area */}
+        <main className="flex-1 bg-[#f0f0f1] p-6 overflow-y-auto">
+          {/* 1. OVERVIEW SCREEN */}
+          {currentSubmenu === 'overview' && !selectedLeadForEdit && (
+            <div className="space-y-6 max-w-5xl">
+              <div>
+                <h1 className="text-2xl font-normal text-[#1d2327]">
+                  Lead Management System — Backend Console
+                </h1>
+                <p className="text-xs text-[#50575e] mt-1">
+                  WordPress Administration interface for Custom Post Types (<code>lms_lead</code>, <code>lms_service</code>) and custom REST API endpoints.
+                </p>
+              </div>
+
+              {/* Status Alert */}
+              <div className="bg-white border-l-4 border-[#2271b1] p-4 shadow-sm flex items-start justify-between gap-4">
+                <div>
+                  <h3 className="font-bold text-sm text-[#1d2327]">Headless WordPress Integration Active</h3>
+                  <p className="text-xs text-[#50575e] mt-1">
+                    Your companion React dashboard communicates with this WordPress engine via REST routes under{' '}
+                    <code>/wp-json/lead-management/v1/</code>.
+                  </p>
+                </div>
+                <button
+                  onClick={async () => {
+                    await resetToDefaults();
+                    onRefreshData();
+                    success('Seeded', 'Sample leads and services refreshed.');
+                  }}
+                  className="px-3 py-1.5 bg-[#2271b1] hover:bg-[#135e96] text-white text-xs font-semibold rounded shadow-sm flex-shrink-0"
+                >
+                  Seed Demo Data
+                </button>
+              </div>
+
+              {/* Stat Cards */}
+              <div className="grid grid-cols-1 sm:grid-cols-4 gap-4">
+                <div className="bg-white p-4 border border-[#c3c4c7] shadow-sm">
+                  <span className="text-[11px] uppercase font-bold text-[#646970]">Total Inbound Leads</span>
+                  <div className="text-2xl font-bold text-[#1d2327] mt-1">{leads.length}</div>
+                </div>
+                <div className="bg-white p-4 border border-[#c3c4c7] shadow-sm">
+                  <span className="text-[11px] uppercase font-bold text-[#646970]">New / Uncontacted</span>
+                  <div className="text-2xl font-bold text-[#2271b1] mt-1">
+                    {leads.filter((l) => l.status === 'new').length}
+                  </div>
+                </div>
+                <div className="bg-white p-4 border border-[#c3c4c7] shadow-sm">
+                  <span className="text-[11px] uppercase font-bold text-[#646970]">Converted / Won</span>
+                  <div className="text-2xl font-bold text-emerald-600 mt-1">
+                    {leads.filter((l) => l.status === 'converted').length}
+                  </div>
+                </div>
+                <div className="bg-white p-4 border border-[#c3c4c7] shadow-sm">
+                  <span className="text-[11px] uppercase font-bold text-[#646970]">Pipeline Value</span>
+                  <div className="text-2xl font-bold text-[#1d2327] mt-1">
+                    {formatCurrency(leads.reduce((acc, l) => acc + (l.estimated_value || 0), 0))}
+                  </div>
+                </div>
+              </div>
+
+              {/* Quick Jump Links */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div className="bg-white p-5 border border-[#c3c4c7] shadow-sm">
+                  <h3 className="font-bold text-sm text-[#1d2327] flex items-center gap-2">
+                    <Users className="w-4 h-4 text-[#2271b1]" />
+                    <span>Manage Leads (Custom Post Type)</span>
+                  </h3>
+                  <p className="text-xs text-[#50575e] mt-1">
+                    View list table with custom columns, status color tags, deal values, and meta box editor.
+                  </p>
+                  <button
+                    onClick={() => setCurrentSubmenu('leads')}
+                    className="mt-4 px-3 py-1.5 bg-[#f6f7f7] hover:bg-[#f0f0f1] text-[#2271b1] border border-[#2271b1] text-xs font-semibold rounded"
+                  >
+                    View All Leads &rarr;
+                  </button>
+                </div>
+
+                <div className="bg-white p-5 border border-[#c3c4c7] shadow-sm">
+                  <h3 className="font-bold text-sm text-[#1d2327] flex items-center gap-2">
+                    <Layers className="w-4 h-4 text-[#2271b1]" />
+                    <span>Manage Services (Custom Post Type)</span>
+                  </h3>
+                  <p className="text-xs text-[#50575e] mt-1">
+                    Configure service offerings, base pricing, billing cycles, and feature deliverables.
+                  </p>
+                  <button
+                    onClick={() => setCurrentSubmenu('services')}
+                    className="mt-4 px-3 py-1.5 bg-[#f6f7f7] hover:bg-[#f0f0f1] text-[#2271b1] border border-[#2271b1] text-xs font-semibold rounded"
+                  >
+                    View All Services &rarr;
+                  </button>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* 2. LEADS TABLE (edit.php?post_type=lms_lead) */}
+          {currentSubmenu === 'leads' && !selectedLeadForEdit && (
+            <div className="space-y-4 max-w-6xl">
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-3">
+                  <h1 className="text-2xl font-normal text-[#1d2327]">Leads</h1>
+                  <span className="text-xs bg-white border border-[#c3c4c7] px-2 py-0.5 rounded text-[#50575e]">
+                    Post Type: <code>lms_lead</code>
+                  </span>
+                </div>
+              </div>
+
+              {/* Filter and Search Bar in WP Style */}
+              <div className="bg-white p-3 border border-[#c3c4c7] shadow-sm flex flex-col sm:flex-row items-center justify-between gap-3 text-xs">
+                <div className="flex items-center gap-2 w-full sm:w-auto">
+                  <select
+                    value={statusFilter}
+                    onChange={(e) => setStatusFilter(e.target.value)}
+                    className="border border-[#8c8f94] rounded px-2.5 py-1 text-xs bg-white text-[#2c3338] focus:border-[#2271b1]"
+                  >
+                    <option value="all">All Statuses ({leads.length})</option>
+                    <option value="new">New ({leads.filter((l) => l.status === 'new').length})</option>
+                    <option value="contacted">Contacted ({leads.filter((l) => l.status === 'contacted').length})</option>
+                    <option value="in_progress">In Progress ({leads.filter((l) => l.status === 'in_progress').length})</option>
+                    <option value="qualified">Qualified ({leads.filter((l) => l.status === 'qualified').length})</option>
+                    <option value="converted">Converted ({leads.filter((l) => l.status === 'converted').length})</option>
+                    <option value="lost">Lost ({leads.filter((l) => l.status === 'lost').length})</option>
+                  </select>
+                </div>
+
+                <div className="flex items-center gap-2 w-full sm:w-auto">
+                  <input
+                    type="search"
+                    placeholder="Search leads..."
+                    value={searchQuery}
+                    onChange={(e) => setSearchQuery(e.target.value)}
+                    className="border border-[#8c8f94] rounded px-3 py-1 text-xs text-[#2c3338] w-full sm:w-56 focus:border-[#2271b1]"
+                  />
+                </div>
+              </div>
+
+              {/* WP Post List Table */}
+              <div className="bg-white border border-[#c3c4c7] shadow-sm overflow-x-auto">
+                <table className="w-full text-left text-xs border-collapse">
+                  <thead>
+                    <tr className="border-b border-[#c3c4c7] bg-[#f6f7f7] text-[#2c3338] font-bold">
+                      <th className="py-2.5 px-3">Lead Name (Title)</th>
+                      <th className="py-2.5 px-3">Contact Details</th>
+                      <th className="py-2.5 px-3">Company</th>
+                      <th className="py-2.5 px-3">Service Requested</th>
+                      <th className="py-2.5 px-3">Status</th>
+                      <th className="py-2.5 px-3">Pipeline Value</th>
+                      <th className="py-2.5 px-3">Date</th>
+                      <th className="py-2.5 px-3 text-right">Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-[#f0f0f1]">
+                    {filteredLeads.map((lead) => (
+                      <tr key={lead.id} className="hover:bg-[#f6f7f7] transition group">
+                        <td className="py-2.5 px-3">
+                          <button
+                            onClick={() => handleEditLeadClick(lead)}
+                            className="font-bold text-[#2271b1] hover:underline text-left block"
+                          >
+                            {lead.name}
+                          </button>
+                          <span className="text-[10px] text-[#8c8f94]">ID: {lead.id}</span>
+                        </td>
+                        <td className="py-2.5 px-3 text-[#50575e]">
+                          <a href={`mailto:${lead.email}`} className="text-[#2271b1] hover:underline">
+                            {lead.email}
+                          </a>
+                          {lead.phone && <div className="text-[11px] text-[#8c8f94]">{lead.phone}</div>}
+                        </td>
+                        <td className="py-2.5 px-3 text-[#2c3338]">{lead.company || '—'}</td>
+                        <td className="py-2.5 px-3 font-semibold text-[#1d2327]">{lead.service_name}</td>
+                        <td className="py-2.5 px-3">
+                          <StatusBadge status={lead.status} />
+                        </td>
+                        <td className="py-2.5 px-3 font-bold text-[#1d2327]">
+                          {formatCurrency(lead.estimated_value)}
+                        </td>
+                        <td className="py-2.5 px-3 text-[#50575e]">{formatDate(lead.created_at)}</td>
+                        <td className="py-2.5 px-3 text-right">
+                          <button
+                            onClick={() => handleEditLeadClick(lead)}
+                            className="px-2 py-1 bg-[#f6f7f7] hover:bg-[#2271b1] hover:text-white border border-[#c3c4c7] rounded text-[11px] font-semibold transition"
+                          >
+                            Edit
+                          </button>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          )}
+
+          {/* 3. EDIT LEAD METABOX VIEW (post.php?post=X&action=edit) */}
+          {selectedLeadForEdit && (
+            <div className="space-y-4 max-w-5xl">
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-3">
+                  <button
+                    onClick={() => setSelectedLeadForEdit(null)}
+                    className="p-1.5 rounded hover:bg-[#dcdcde] text-[#50575e]"
+                    title="Back to list"
+                  >
+                    <ArrowLeft className="w-5 h-5" />
+                  </button>
+                  <h1 className="text-2xl font-normal text-[#1d2327]">
+                    Edit Lead: <strong>{selectedLeadForEdit.name}</strong>
+                  </h1>
+                </div>
+              </div>
+
+              <form onSubmit={handleSaveLeadMetabox} className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                {/* Main Left Meta Box */}
+                <div className="lg:col-span-2 space-y-4">
+                  {/* Lead Information Meta Box */}
+                  <div className="bg-white border border-[#c3c4c7] shadow-sm">
+                    <div className="px-4 py-3 border-b border-[#c3c4c7] bg-[#f6f7f7] font-bold text-sm text-[#1d2327]">
+                      Lead Information &amp; Contact Details
+                    </div>
+                    <div className="p-4 space-y-3 text-xs">
+                      <div>
+                        <label className="block font-bold text-[#2c3338] mb-1">Email Address</label>
+                        <input
+                          type="email"
+                          disabled
+                          value={selectedLeadForEdit.email}
+                          className="w-full border border-[#8c8f94] rounded px-3 py-1.5 bg-[#f6f7f7] text-[#50575e]"
+                        />
+                      </div>
+                      <div className="grid grid-cols-2 gap-3">
+                        <div>
+                          <label className="block font-bold text-[#2c3338] mb-1">Phone</label>
+                          <input
+                            type="text"
+                            disabled
+                            value={selectedLeadForEdit.phone || '—'}
+                            className="w-full border border-[#8c8f94] rounded px-3 py-1.5 bg-[#f6f7f7] text-[#50575e]"
+                          />
+                        </div>
+                        <div>
+                          <label className="block font-bold text-[#2c3338] mb-1">Company</label>
+                          <input
+                            type="text"
+                            disabled
+                            value={selectedLeadForEdit.company || '—'}
+                            className="w-full border border-[#8c8f94] rounded px-3 py-1.5 bg-[#f6f7f7] text-[#50575e]"
+                          />
+                        </div>
+                      </div>
+                      <div>
+                        <label className="block font-bold text-[#2c3338] mb-1">Service Requested</label>
+                        <input
+                          type="text"
+                          disabled
+                          value={selectedLeadForEdit.service_name}
+                          className="w-full border border-[#8c8f94] rounded px-3 py-1.5 bg-[#f6f7f7] text-[#50575e]"
+                        />
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Notes & Activity History Meta Box */}
+                  <div className="bg-white border border-[#c3c4c7] shadow-sm">
+                    <div className="px-4 py-3 border-b border-[#c3c4c7] bg-[#f6f7f7] font-bold text-sm text-[#1d2327]">
+                      Activity &amp; Internal Notes Log (<code>_lead_notes</code>)
+                    </div>
+                    <div className="p-4 space-y-3 text-xs">
+                      <div className="max-h-48 overflow-y-auto space-y-2 border border-[#dcdcde] p-3 bg-[#f6f7f7] rounded">
+                        {selectedLeadForEdit.notes && selectedLeadForEdit.notes.length > 0 ? (
+                          selectedLeadForEdit.notes.map((n) => (
+                            <div key={n.id} className="border-b border-[#dcdcde] pb-1.5 text-xs">
+                              <span className="font-bold text-[#1d2327]">{n.author}</span>{' '}
+                              <span className="text-[#8c8f94] text-[10px]">({n.date}):</span>
+                              <p className="text-[#2c3338] mt-0.5">{n.content}</p>
+                            </div>
+                          ))
+                        ) : (
+                          <span className="text-[#8c8f94] italic">No notes logged yet.</span>
+                        )}
+                      </div>
+
+                      <div>
+                        <label className="block font-bold text-[#2c3338] mb-1">Add New Activity Note:</label>
+                        <textarea
+                          rows={2}
+                          value={newNoteText}
+                          onChange={(e) => setNewNoteText(e.target.value)}
+                          placeholder="Type note to append to post meta..."
+                          className="w-full border border-[#8c8f94] rounded p-2 text-xs text-[#2c3338] focus:border-[#2271b1]"
+                        />
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Right Sidebar Meta Box (Status & Publish) */}
+                <div className="space-y-4">
+                  <div className="bg-white border border-[#c3c4c7] shadow-sm">
+                    <div className="px-4 py-3 border-b border-[#c3c4c7] bg-[#f6f7f7] font-bold text-sm text-[#1d2327]">
+                      Lead Status &amp; Value (Meta)
+                    </div>
+                    <div className="p-4 space-y-3 text-xs">
+                      <div>
+                        <label className="block font-bold text-[#2c3338] mb-1">Pipeline Status:</label>
+                        <select
+                          value={leadStatusEdit}
+                          onChange={(e) => setLeadStatusEdit(e.target.value as LeadStatus)}
+                          className="w-full border border-[#8c8f94] rounded px-2.5 py-1.5 bg-white text-xs font-semibold"
+                        >
+                          <option value="new">New Lead</option>
+                          <option value="contacted">Contacted</option>
+                          <option value="in_progress">In Progress</option>
+                          <option value="qualified">Qualified</option>
+                          <option value="converted">Converted / Won</option>
+                          <option value="lost">Lost / Closed</option>
+                        </select>
+                      </div>
+
+                      <div>
+                        <label className="block font-bold text-[#2c3338] mb-1">Estimated Deal Value ($):</label>
+                        <input
+                          type="number"
+                          value={leadValueEdit}
+                          onChange={(e) => setLeadValueEdit(Number(e.target.value))}
+                          className="w-full border border-[#8c8f94] rounded px-3 py-1.5 text-xs text-[#2c3338]"
+                        />
+                      </div>
+
+                      <div className="pt-3 border-t border-[#dcdcde] flex items-center justify-between">
+                        <button
+                          type="submit"
+                          disabled={isSaving}
+                          className="w-full py-2 bg-[#2271b1] hover:bg-[#135e96] disabled:opacity-50 text-white font-bold rounded text-xs transition shadow-sm"
+                        >
+                          {isSaving ? 'Updating...' : 'Update Lead Meta'}
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </form>
+            </div>
+          )}
+
+          {/* 4. SERVICES TABLE */}
+          {currentSubmenu === 'services' && !selectedLeadForEdit && (
+            <div className="space-y-4 max-w-5xl">
+              <h1 className="text-2xl font-normal text-[#1d2327]">Services (Custom Post Type)</h1>
+              <div className="bg-white border border-[#c3c4c7] shadow-sm overflow-x-auto">
+                <table className="w-full text-left text-xs border-collapse">
+                  <thead>
+                    <tr className="border-b border-[#c3c4c7] bg-[#f6f7f7] text-[#2c3338] font-bold">
+                      <th className="py-2.5 px-3">Service Name</th>
+                      <th className="py-2.5 px-3">Base Price</th>
+                      <th className="py-2.5 px-3">Billing Model</th>
+                      <th className="py-2.5 px-3">Category</th>
+                      <th className="py-2.5 px-3">Status</th>
+                      <th className="py-2.5 px-3">Total Leads</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-[#f0f0f1]">
+                    {services.map((svc) => (
+                      <tr key={svc.id} className="hover:bg-[#f6f7f7]">
+                        <td className="py-3 px-3 font-bold text-[#2271b1]">{svc.title}</td>
+                        <td className="py-3 px-3 font-semibold">{formatCurrency(svc.price)}</td>
+                        <td className="py-3 px-3 text-[#50575e]">{svc.billing_type}</td>
+                        <td className="py-3 px-3">{svc.category}</td>
+                        <td className="py-3 px-3">
+                          <span
+                            className={`font-semibold ${
+                              svc.status === 'active' ? 'text-emerald-700' : 'text-[#8c8f94]'
+                            }`}
+                          >
+                            ● {svc.status}
+                          </span>
+                        </td>
+                        <td className="py-3 px-3 font-bold">{svc.leads_count || 0}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          )}
+
+          {/* 5. SETTINGS / DOCKER / LOCALWP GUIDE */}
+          {currentSubmenu === 'settings' && !selectedLeadForEdit && (
+            <div className="space-y-6 max-w-4xl">
+              <h1 className="text-2xl font-normal text-[#1d2327]">
+                Lead Management Settings &amp; Full WordPress Deployment
+              </h1>
+
+              <div className="bg-white p-5 border border-[#c3c4c7] shadow-sm space-y-4 text-xs">
+                <h3 className="font-bold text-sm text-[#1d2327]">
+                  Running the Full WordPress Site on Port 8080 (Docker / LocalWP / XAMPP)
+                </h3>
+                <p className="text-[#50575e] leading-relaxed">
+                  If you click <code>http://localhost:8080/wp-admin</code> and see <em>"This site can't be reached (ERR_CONNECTION_REFUSED)"</em>, that means Docker or LocalWP is not running yet on port 8080.
+                </p>
+
+                <div className="bg-[#f6f7f7] p-4 rounded border border-[#dcdcde] space-y-2">
+                  <p className="font-bold text-[#1d2327]">Option 1: Using Docker (One Command)</p>
+                  <pre className="bg-[#1d2327] text-emerald-400 p-2.5 rounded font-mono text-[11px] overflow-x-auto">
+cd wordpress/docker
+docker compose up -d
+                  </pre>
+                  <p className="text-[#50575e]">
+                    This starts WordPress + MariaDB on <code>http://localhost:8080</code> with the plugin pre-mounted.
+                  </p>
+                </div>
+
+                <div className="bg-[#f6f7f7] p-4 rounded border border-[#dcdcde] space-y-2">
+                  <p className="font-bold text-[#1d2327]">Option 2: Using LocalWP / XAMPP / Existing WordPress</p>
+                  <p className="text-[#50575e]">
+                    Simply copy or symlink the plugin folder <code>wordpress/plugins/lead-management-system</code> into your WordPress <code>wp-content/plugins/</code> directory and activate it in Plugins.
+                  </p>
+                </div>
+
+                <div className="bg-[#f6f7f7] p-4 rounded border border-[#dcdcde] space-y-2">
+                  <p className="font-bold text-[#1d2327]">Option 3: Standalone Zero-Dependency PHP Server (Currently Running)</p>
+                  <p className="text-[#50575e]">
+                    The PHP REST server is already live right now on <code>http://127.0.0.1:8000</code>, handling all REST routes with zero database installation required!
+                  </p>
+                </div>
+              </div>
+            </div>
+          )}
+        </main>
+      </div>
+    </div>
+  );
+};
