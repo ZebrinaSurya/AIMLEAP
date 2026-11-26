@@ -16,6 +16,7 @@ import {
   ArrowLeft,
   Server,
   HelpCircle,
+  Trash2,
 } from 'lucide-react';
 import { Lead, Service, AnalyticsData, LeadStatus } from '../../types';
 import { formatCurrency, formatDate, STATUS_CONFIG } from '../../utils/formatters';
@@ -30,6 +31,7 @@ interface WordPressAdminViewProps {
   onUpdateLeadStatus: (id: number, status: LeadStatus) => Promise<void>;
   onAddLeadNote: (id: number, note: string) => Promise<void>;
   onSaveService: (data: Partial<Service>) => Promise<void>;
+  onDeleteLead: (id: number) => Promise<void>;
   onRefreshData: () => void;
   onClose: () => void;
 }
@@ -41,6 +43,7 @@ export const WordPressAdminView: React.FC<WordPressAdminViewProps> = ({
   onUpdateLeadStatus,
   onAddLeadNote,
   onSaveService,
+  onDeleteLead,
   onRefreshData,
   onClose,
 }) => {
@@ -71,6 +74,22 @@ export const WordPressAdminView: React.FC<WordPressAdminViewProps> = ({
     setLeadStatusEdit(lead.status);
     setLeadValueEdit(lead.estimated_value);
     setNewNoteText('');
+  };
+
+  const handleDeleteLeadClick = async (lead: Lead) => {
+    if (!window.confirm(`Are you sure you want to move lead "${lead.name}" to Trash?`)) {
+      return;
+    }
+    try {
+      await onDeleteLead(lead.id);
+      success('Lead Deleted', `Lead "${lead.name}" moved to Trash.`);
+      if (selectedLeadForEdit?.id === lead.id) {
+        setSelectedLeadForEdit(null);
+      }
+      onRefreshData();
+    } catch {
+      error('Delete Failed', 'Could not delete lead.');
+    }
   };
 
   const handleSaveLeadMetabox = async (e: React.FormEvent) => {
@@ -393,7 +412,16 @@ export const WordPressAdminView: React.FC<WordPressAdminViewProps> = ({
                           >
                             {lead.name}
                           </button>
-                          <span className="text-[10px] text-[#8c8f94]">ID: {lead.id}</span>
+                          <div className="flex items-center gap-1.5 text-[10px] text-[#8c8f94] mt-0.5">
+                            <span>ID: {lead.id}</span>
+                            <span>•</span>
+                            <button
+                              onClick={() => handleDeleteLeadClick(lead)}
+                              className="text-[#b32d2e] hover:underline"
+                            >
+                              Trash
+                            </button>
+                          </div>
                         </td>
                         <td className="py-2.5 px-3 text-[#50575e]">
                           <a href={`mailto:${lead.email}`} className="text-[#2271b1] hover:underline">
@@ -410,13 +438,23 @@ export const WordPressAdminView: React.FC<WordPressAdminViewProps> = ({
                           {formatCurrency(lead.estimated_value)}
                         </td>
                         <td className="py-2.5 px-3 text-[#50575e]">{formatDate(lead.created_at)}</td>
-                        <td className="py-2.5 px-3 text-right">
-                          <button
-                            onClick={() => handleEditLeadClick(lead)}
-                            className="px-2 py-1 bg-[#f6f7f7] hover:bg-[#2271b1] hover:text-white border border-[#c3c4c7] rounded text-[11px] font-semibold transition"
-                          >
-                            Edit
-                          </button>
+                        <td className="py-2.5 px-3 text-right whitespace-nowrap">
+                          <div className="flex items-center justify-end gap-1.5">
+                            <button
+                              onClick={() => handleEditLeadClick(lead)}
+                              className="px-2.5 py-1 bg-[#f6f7f7] hover:bg-[#2271b1] hover:text-white border border-[#c3c4c7] rounded text-[11px] font-semibold transition"
+                            >
+                              Edit
+                            </button>
+                            <button
+                              onClick={() => handleDeleteLeadClick(lead)}
+                              className="px-2.5 py-1 bg-[#f6f7f7] hover:bg-[#b32d2e] hover:text-white text-[#b32d2e] border border-[#c3c4c7] hover:border-[#b32d2e] rounded text-[11px] font-semibold transition flex items-center gap-1"
+                              title="Delete / Move to Trash"
+                            >
+                              <Trash2 className="w-3 h-3" />
+                              <span>Delete</span>
+                            </button>
+                          </div>
                         </td>
                       </tr>
                     ))}
@@ -561,11 +599,20 @@ export const WordPressAdminView: React.FC<WordPressAdminViewProps> = ({
                         />
                       </div>
 
-                      <div className="pt-3 border-t border-[#dcdcde] flex items-center justify-between">
+                      <div className="pt-3 border-t border-[#dcdcde] flex items-center justify-between gap-2">
+                        <button
+                          type="button"
+                          onClick={() => handleDeleteLeadClick(selectedLeadForEdit)}
+                          className="text-[#b32d2e] hover:underline text-xs font-semibold flex items-center gap-1"
+                          title="Move to Trash"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                          <span>Move to Trash</span>
+                        </button>
                         <button
                           type="submit"
                           disabled={isSaving}
-                          className="w-full py-2 bg-[#2271b1] hover:bg-[#135e96] disabled:opacity-50 text-white font-bold rounded text-xs transition shadow-sm"
+                          className="px-3.5 py-1.5 bg-[#2271b1] hover:bg-[#135e96] disabled:opacity-50 text-white font-bold rounded text-xs transition shadow-sm"
                         >
                           {isSaving ? 'Updating...' : 'Update Lead Meta'}
                         </button>

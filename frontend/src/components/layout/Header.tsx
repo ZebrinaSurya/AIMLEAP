@@ -60,11 +60,11 @@ export const Header: React.FC<HeaderProps> = ({
               <div>
                 <span className="font-extrabold text-slate-900 tracking-tight text-lg flex items-center gap-1.5">
                   LeadFlow
-                  <span className="text-[10px] uppercase font-bold tracking-wider px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-700 border border-indigo-200/60">
+                  {/* <span className="text-[10px] uppercase font-bold tracking-wider px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-700 border border-indigo-200/60">
                     WP + React
-                  </span>
+                  </span> */}
                 </span>
-                <p className="text-[11px] text-slate-500 hidden sm:block">Headless Lead Management System</p>
+                <p className="text-[11px] text-slate-500 hidden sm:block">Lead Management System</p>
               </div>
             </div>
 

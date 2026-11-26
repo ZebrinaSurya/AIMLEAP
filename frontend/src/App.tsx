@@ -251,6 +251,7 @@ const AppContent: React.FC = () => {
           onUpdateLeadStatus={handleUpdateStatus}
           onAddLeadNote={handleAddNote}
           onSaveService={handleSaveService}
+          onDeleteLead={handleDeleteLead}
           onRefreshData={handleRefreshAll}
           onClose={() => setIsWpAdminOpen(false)}
         />
