@@ -17,7 +17,7 @@
                 "Advanced Security & Nonce\/JWT Protection"
             ],
             "leads_count": 3,
-            "created_at": "2026-10-27T05:27:48+00:00"
+            "created_at": "2026-10-27T05:36:38+00:00"
         },
         {
             "id": 2,
@@ -36,7 +36,7 @@
                 "Developer Handoff Specifications"
             ],
             "leads_count": 2,
-            "created_at": "2026-11-01T05:27:48+00:00"
+            "created_at": "2026-11-01T05:36:38+00:00"
         },
         {
             "id": 3,
@@ -55,7 +55,7 @@
                 "High-Traffic Scalability & Redis Caching"
             ],
             "leads_count": 1,
-            "created_at": "2026-11-06T05:27:48+00:00"
+            "created_at": "2026-11-06T05:36:38+00:00"
         },
         {
             "id": 4,
@@ -74,7 +74,7 @@
                 "Monthly Keyword Tracking Reports"
             ],
             "leads_count": 1,
-            "created_at": "2026-11-08T05:27:48+00:00"
+            "created_at": "2026-11-08T05:36:38+00:00"
         },
         {
             "id": 5,
@@ -93,56 +93,10 @@
                 "24\/7 Server Health Monitoring"
             ],
             "leads_count": 1,
-            "created_at": "2026-11-11T05:27:48+00:00"
+            "created_at": "2026-11-11T05:36:38+00:00"
         }
     ],
     "leads": [
-        {
-            "id": 9,
-            "name": "Alexander Wright",
-            "email": "alex.wright@quantumai.org",
-            "phone": "+1 (555) 777-8899",
-            "company": "Quantum AI Labs",
-            "service_id": 1,
-            "service_name": "Custom WordPress & React Headless App",
-            "status": "qualified",
-            "estimated_value": 8500,
-            "source": "Public API Form",
-            "notes": [
-                {
-                    "id": "note_6b07c367d257e",
-                    "date": "2026-11-26 05:28",
-                    "author": "System",
-                    "content": "Lead received via Public API Form: \"Need an enterprise headless WordPress + React portal with custom REST API.\""
-                },
-                {
-                    "id": "note_6b07c36f93703",
-                    "date": "2026-11-26 05:28",
-                    "author": "Admin",
-                    "content": "Status changed from NEW to IN_PROGRESS"
-                },
-                {
-                    "id": "note_6b07c36f93711",
-                    "date": "2026-11-26 05:28",
-                    "author": "Admin",
-                    "content": "Spoke with Alexander. Arranged technical requirements deep dive for Friday."
-                },
-                {
-                    "id": "note_6b07c3df8d690",
-                    "date": "2026-11-26 05:30",
-                    "author": "Admin",
-                    "content": "Status changed from IN_PROGRESS to QUALIFIED"
-                },
-                {
-                    "id": "note_6b07c3dfec07b",
-                    "date": "2026-11-26 05:30",
-                    "author": "Admin",
-                    "content": "Verified technical scope and sent follow-up proposal."
-                }
-            ],
-            "created_at": "2026-11-26T05:28:07+00:00",
-            "date_formatted": "Nov 26, 2026 5:28 AM"
-        },
         {
             "id": 1,
             "name": "Sarah Jenkins",

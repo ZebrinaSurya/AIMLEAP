@@ -53,6 +53,16 @@ export const WordPressAdminView: React.FC<WordPressAdminViewProps> = ({
   const [statusFilter, setStatusFilter] = useState('all');
   const [searchQuery, setSearchQuery] = useState('');
 
+  // Settings screen state
+  const [adminEmail, setAdminEmail] = useState('admin@leadsystem.local');
+  const [defaultCurrency, setDefaultCurrency] = useState('USD ($)');
+  const [defaultStatus, setDefaultStatus] = useState<LeadStatus>('new');
+  const [enablePublicApi, setEnablePublicApi] = useState(true);
+  const [enableHoneypot, setEnableHoneypot] = useState(true);
+  const [corsOrigins, setCorsOrigins] = useState('http://localhost:5173, http://localhost:3000');
+  const [emailSubject, setEmailSubject] = useState('New Inbound Lead Received - [Lead Name]');
+  const [settingsSavedNotice, setSettingsSavedNotice] = useState(false);
+
   const { apiUrl, isMockMode, resetToDefaults } = useConfig();
   const { success, error, info } = useToast();
 
@@ -608,46 +618,180 @@ export const WordPressAdminView: React.FC<WordPressAdminViewProps> = ({
             </div>
           )}
 
-          {/* 5. SETTINGS / DOCKER / LOCALWP GUIDE */}
+          {/* 5. WORDPRESS PLUGIN SETTINGS SCREEN */}
           {currentSubmenu === 'settings' && !selectedLeadForEdit && (
             <div className="space-y-6 max-w-4xl">
-              <h1 className="text-2xl font-normal text-[#1d2327]">
-                Lead Management Settings &amp; Full WordPress Deployment
-              </h1>
-
-              <div className="bg-white p-5 border border-[#c3c4c7] shadow-sm space-y-4 text-xs">
-                <h3 className="font-bold text-sm text-[#1d2327]">
-                  Running the Full WordPress Site on Port 8080 (Docker / LocalWP / XAMPP)
-                </h3>
-                <p className="text-[#50575e] leading-relaxed">
-                  If you click <code>http://localhost:8080/wp-admin</code> and see <em>"This site can't be reached (ERR_CONNECTION_REFUSED)"</em>, that means Docker or LocalWP is not running yet on port 8080.
+              <div>
+                <h1 className="text-2xl font-normal text-[#1d2327]">
+                  Lead Management System — Settings
+                </h1>
+                <p className="text-xs text-[#50575e] mt-1">
+                  Configure default lead assignment, REST API access controls, and notification preferences.
                 </p>
-
-                <div className="bg-[#f6f7f7] p-4 rounded border border-[#dcdcde] space-y-2">
-                  <p className="font-bold text-[#1d2327]">Option 1: Using Docker (One Command)</p>
-                  <pre className="bg-[#1d2327] text-emerald-400 p-2.5 rounded font-mono text-[11px] overflow-x-auto">
-cd wordpress/docker
-docker compose up -d
-                  </pre>
-                  <p className="text-[#50575e]">
-                    This starts WordPress + MariaDB on <code>http://localhost:8080</code> with the plugin pre-mounted.
-                  </p>
-                </div>
-
-                <div className="bg-[#f6f7f7] p-4 rounded border border-[#dcdcde] space-y-2">
-                  <p className="font-bold text-[#1d2327]">Option 2: Using LocalWP / XAMPP / Existing WordPress</p>
-                  <p className="text-[#50575e]">
-                    Simply copy or symlink the plugin folder <code>wordpress/plugins/lead-management-system</code> into your WordPress <code>wp-content/plugins/</code> directory and activate it in Plugins.
-                  </p>
-                </div>
-
-                <div className="bg-[#f6f7f7] p-4 rounded border border-[#dcdcde] space-y-2">
-                  <p className="font-bold text-[#1d2327]">Option 3: Standalone Zero-Dependency PHP Server (Currently Running)</p>
-                  <p className="text-[#50575e]">
-                    The PHP REST server is already live right now on <code>http://127.0.0.1:8000</code>, handling all REST routes with zero database installation required!
-                  </p>
-                </div>
               </div>
+
+              {settingsSavedNotice && (
+                <div className="bg-[#f0f6fc] border-l-4 border-[#00a32a] p-3 shadow-sm text-xs text-[#1d2327] flex items-center justify-between">
+                  <div className="flex items-center gap-2">
+                    <CheckCircle2 className="w-4 h-4 text-[#00a32a]" />
+                    <span><strong>Settings saved.</strong> Your WordPress configuration options have been updated.</span>
+                  </div>
+                  <button onClick={() => setSettingsSavedNotice(false)} className="text-[#50575e] hover:text-[#1d2327] text-xs font-bold">×</button>
+                </div>
+              )}
+
+              <form onSubmit={(e) => {
+                e.preventDefault();
+                setSettingsSavedNotice(true);
+                success('Settings Saved', 'WordPress options updated successfully.');
+              }} className="space-y-6">
+
+                {/* General Lead Preferences */}
+                <div className="bg-white p-5 border border-[#c3c4c7] shadow-sm space-y-4">
+                  <h3 className="font-bold text-sm text-[#1d2327] border-b border-[#f0f0f1] pb-2">
+                    General Lead Preferences
+                  </h3>
+                  
+                  <table className="w-full text-xs text-[#2c3338] border-separate border-spacing-y-3">
+                    <tbody>
+                      <tr>
+                        <td className="w-48 font-bold align-top pt-2">Notification Email</td>
+                        <td>
+                          <input
+                            type="email"
+                            value={adminEmail}
+                            onChange={(e) => setAdminEmail(e.target.value)}
+                            className="w-full sm:w-80 border border-[#8c8f94] rounded px-3 py-1.5 text-xs text-[#2c3338] focus:border-[#2271b1]"
+                          />
+                          <p className="text-[#646970] text-[11px] mt-1">Primary email destination where instant lead notifications are dispatched.</p>
+                        </td>
+                      </tr>
+
+                      <tr>
+                        <td className="font-bold align-top pt-2">Default Currency</td>
+                        <td>
+                          <select
+                            value={defaultCurrency}
+                            onChange={(e) => setDefaultCurrency(e.target.value)}
+                            className="border border-[#8c8f94] rounded px-3 py-1.5 text-xs bg-white text-[#2c3338]"
+                          >
+                            <option value="USD ($)">USD ($) - United States Dollar</option>
+                            <option value="EUR (€)">EUR (€) - Euro</option>
+                            <option value="GBP (£)">GBP (£) - British Pound</option>
+                            <option value="CAD ($)">CAD ($) - Canadian Dollar</option>
+                          </select>
+                          <p className="text-[#646970] text-[11px] mt-1">Used for estimated pipeline valuations and service listings.</p>
+                        </td>
+                      </tr>
+
+                      <tr>
+                        <td className="font-bold align-top pt-2">Default Initial Status</td>
+                        <td>
+                          <select
+                            value={defaultStatus}
+                            onChange={(e) => setDefaultStatus(e.target.value as LeadStatus)}
+                            className="border border-[#8c8f94] rounded px-3 py-1.5 text-xs bg-white text-[#2c3338]"
+                          >
+                            <option value="new">New Lead</option>
+                            <option value="contacted">Contacted</option>
+                            <option value="in_progress">In Progress</option>
+                            <option value="qualified">Qualified</option>
+                          </select>
+                          <p className="text-[#646970] text-[11px] mt-1">Status assigned to newly created inquiries upon submission.</p>
+                        </td>
+                      </tr>
+                    </tbody>
+                  </table>
+                </div>
+
+                {/* REST API & Security */}
+                <div className="bg-white p-5 border border-[#c3c4c7] shadow-sm space-y-4">
+                  <h3 className="font-bold text-sm text-[#1d2327] border-b border-[#f0f0f1] pb-2">
+                    REST API &amp; Security Controls
+                  </h3>
+
+                  <table className="w-full text-xs text-[#2c3338] border-separate border-spacing-y-3">
+                    <tbody>
+                      <tr>
+                        <td className="w-48 font-bold align-top pt-1">Public Inbound Submissions</td>
+                        <td>
+                          <label className="flex items-center gap-2 cursor-pointer">
+                            <input
+                              type="checkbox"
+                              checked={enablePublicApi}
+                              onChange={(e) => setEnablePublicApi(e.target.checked)}
+                              className="rounded border-[#8c8f94] text-[#2271b1]"
+                            />
+                            <span>Allow external applications and quote forms to submit to <code>/wp-json/lead-management/v1/leads</code></span>
+                          </label>
+                        </td>
+                      </tr>
+
+                      <tr>
+                        <td className="font-bold align-top pt-1">Anti-Spam Honeypot</td>
+                        <td>
+                          <label className="flex items-center gap-2 cursor-pointer">
+                            <input
+                              type="checkbox"
+                              checked={enableHoneypot}
+                              onChange={(e) => setEnableHoneypot(e.target.checked)}
+                              className="rounded border-[#8c8f94] text-[#2271b1]"
+                            />
+                            <span>Automatically discard bot submissions with hidden honeypot validation field (<code>website_hp</code>)</span>
+                          </label>
+                        </td>
+                      </tr>
+
+                      <tr>
+                        <td className="font-bold align-top pt-2">Allowed CORS Origins</td>
+                        <td>
+                          <input
+                            type="text"
+                            value={corsOrigins}
+                            onChange={(e) => setCorsOrigins(e.target.value)}
+                            className="w-full sm:w-96 border border-[#8c8f94] rounded px-3 py-1.5 text-xs text-[#2c3338] font-mono focus:border-[#2271b1]"
+                          />
+                          <p className="text-[#646970] text-[11px] mt-1">Comma-separated frontend origins permitted for cross-origin headless requests.</p>
+                        </td>
+                      </tr>
+                    </tbody>
+                  </table>
+                </div>
+
+                {/* Email Template */}
+                <div className="bg-white p-5 border border-[#c3c4c7] shadow-sm space-y-4">
+                  <h3 className="font-bold text-sm text-[#1d2327] border-b border-[#f0f0f1] pb-2">
+                    Notification Template
+                  </h3>
+
+                  <table className="w-full text-xs text-[#2c3338] border-separate border-spacing-y-3">
+                    <tbody>
+                      <tr>
+                        <td className="w-48 font-bold align-top pt-2">Email Subject Line</td>
+                        <td>
+                          <input
+                            type="text"
+                            value={emailSubject}
+                            onChange={(e) => setEmailSubject(e.target.value)}
+                            className="w-full sm:w-96 border border-[#8c8f94] rounded px-3 py-1.5 text-xs text-[#2c3338] focus:border-[#2271b1]"
+                          />
+                          <p className="text-[#646970] text-[11px] mt-1">Available tags: <code>[Lead Name]</code>, <code>[Service]</code>, <code>[Company]</code>.</p>
+                        </td>
+                      </tr>
+                    </tbody>
+                  </table>
+                </div>
+
+                {/* Save Changes Button */}
+                <div className="pt-2">
+                  <button
+                    type="submit"
+                    className="px-4 py-2 bg-[#2271b1] hover:bg-[#135e96] text-white text-xs font-bold rounded shadow-sm transition"
+                  >
+                    Save Changes
+                  </button>
+                </div>
+              </form>
             </div>
           )}
         </main>
