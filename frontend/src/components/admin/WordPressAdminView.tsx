@@ -31,6 +31,7 @@ interface WordPressAdminViewProps {
   onUpdateLeadStatus: (id: number, status: LeadStatus) => Promise<void>;
   onAddLeadNote: (id: number, note: string) => Promise<void>;
   onSaveService: (data: Partial<Service>) => Promise<void>;
+  onDeleteService: (id: number) => Promise<void>;
   onDeleteLead: (id: number) => Promise<void>;
   onRefreshData: () => void;
   onClose: () => void;
@@ -43,6 +44,7 @@ export const WordPressAdminView: React.FC<WordPressAdminViewProps> = ({
   onUpdateLeadStatus,
   onAddLeadNote,
   onSaveService,
+  onDeleteService,
   onDeleteLead,
   onRefreshData,
   onClose,
@@ -53,6 +55,20 @@ export const WordPressAdminView: React.FC<WordPressAdminViewProps> = ({
   const [leadValueEdit, setLeadValueEdit] = useState<number>(0);
   const [newNoteText, setNewNoteText] = useState('');
   const [isSaving, setIsSaving] = useState(false);
+
+  // Service CRUD state
+  const [selectedServiceForEdit, setSelectedServiceForEdit] = useState<Service | null>(null);
+  const [isCreatingService, setIsCreatingService] = useState(false);
+  const [serviceTitleEdit, setServiceTitleEdit] = useState('');
+  const [servicePriceEdit, setServicePriceEdit] = useState<number>(4500);
+  const [serviceBillingEdit, setServiceBillingEdit] = useState<'one_time' | 'monthly' | 'hourly' | 'fixed'>('fixed');
+  const [serviceCategoryEdit, setServiceCategoryEdit] = useState('Web Development');
+  const [serviceStatusEdit, setServiceStatusEdit] = useState<'active' | 'inactive'>('active');
+  const [serviceDeliveryEdit, setServiceDeliveryEdit] = useState<number>(14);
+  const [serviceDescriptionEdit, setServiceDescriptionEdit] = useState('');
+  const [serviceFeaturesEdit, setServiceFeaturesEdit] = useState<string[]>([]);
+  const [newFeatureInput, setNewFeatureInput] = useState('');
+  const [isSavingService, setIsSavingService] = useState(false);
   const [statusFilter, setStatusFilter] = useState('all');
   const [searchQuery, setSearchQuery] = useState('');
 
@@ -114,6 +130,97 @@ export const WordPressAdminView: React.FC<WordPressAdminViewProps> = ({
     }
   };
 
+  // Service CRUD handlers
+  const handleCreateServiceClick = () => {
+    setSelectedServiceForEdit(null);
+    setIsCreatingService(true);
+    setServiceTitleEdit('');
+    setServicePriceEdit(4500);
+    setServiceBillingEdit('fixed');
+    setServiceCategoryEdit('Web Development');
+    setServiceStatusEdit('active');
+    setServiceDeliveryEdit(14);
+    setServiceDescriptionEdit('');
+    setServiceFeaturesEdit(['Responsive Web Design', 'REST API Integration', 'Quality Assurance & Testing']);
+    setNewFeatureInput('');
+  };
+
+  const handleEditServiceClick = (svc: Service) => {
+    setSelectedServiceForEdit(svc);
+    setIsCreatingService(false);
+    setServiceTitleEdit(svc.title);
+    setServicePriceEdit(svc.price);
+    setServiceBillingEdit(svc.billing_type);
+    setServiceCategoryEdit(svc.category);
+    setServiceStatusEdit(svc.status);
+    setServiceDeliveryEdit(svc.delivery_days);
+    setServiceDescriptionEdit(svc.description || '');
+    setServiceFeaturesEdit(svc.features || []);
+    setNewFeatureInput('');
+  };
+
+  const handleDeleteServiceClick = async (svc: Service) => {
+    if (!window.confirm(`Are you sure you want to delete service "${svc.title}"?`)) {
+      return;
+    }
+    try {
+      await onDeleteService(svc.id);
+      success('Service Deleted', `Service "${svc.title}" removed.`);
+      if (selectedServiceForEdit?.id === svc.id) {
+        setSelectedServiceForEdit(null);
+        setIsCreatingService(false);
+      }
+      onRefreshData();
+    } catch {
+      error('Delete Failed', 'Could not delete service.');
+    }
+  };
+
+  const handleSaveServiceSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!serviceTitleEdit.trim()) {
+      error('Validation', 'Please provide a service title.');
+      return;
+    }
+
+    try {
+      setIsSavingService(true);
+      await onSaveService({
+        id: selectedServiceForEdit ? selectedServiceForEdit.id : undefined,
+        title: serviceTitleEdit.trim(),
+        description: serviceDescriptionEdit.trim(),
+        price: Number(servicePriceEdit) || 0,
+        billing_type: serviceBillingEdit,
+        category: serviceCategoryEdit,
+        status: serviceStatusEdit,
+        delivery_days: Number(serviceDeliveryEdit) || 14,
+        features: serviceFeaturesEdit,
+      });
+
+      success(
+        selectedServiceForEdit ? 'Service Updated' : 'Service Published',
+        `Service "${serviceTitleEdit}" saved to WordPress.`
+      );
+      setSelectedServiceForEdit(null);
+      setIsCreatingService(false);
+      onRefreshData();
+    } catch {
+      error('Save Failed', 'Failed to save service.');
+    } finally {
+      setIsSavingService(false);
+    }
+  };
+
+  const handleAddFeatureItem = () => {
+    if (!newFeatureInput.trim()) return;
+    setServiceFeaturesEdit([...serviceFeaturesEdit, newFeatureInput.trim()]);
+    setNewFeatureInput('');
+  };
+
+  const handleRemoveFeatureItem = (idx: number) => {
+    setServiceFeaturesEdit(serviceFeaturesEdit.filter((_, i) => i !== idx));
+  };
+
   const filteredLeads = leads.filter((l) => {
     const matchStatus = statusFilter === 'all' || l.status === statusFilter;
     const matchSearch =
@@ -168,10 +275,12 @@ export const WordPressAdminView: React.FC<WordPressAdminViewProps> = ({
               <div
                 onClick={() => {
                   setSelectedLeadForEdit(null);
+                  setSelectedServiceForEdit(null);
+                  setIsCreatingService(false);
                   setCurrentSubmenu('overview');
                 }}
                 className={`flex items-center gap-3 px-4 py-2.5 text-xs font-semibold cursor-pointer transition ${
-                  currentSubmenu === 'overview' && !selectedLeadForEdit
+                  currentSubmenu === 'overview' && !selectedLeadForEdit && !selectedServiceForEdit && !isCreatingService
                     ? 'bg-[#2271b1] text-white'
                     : 'text-[#c3c4c7] hover:bg-[#135e96]/30 hover:text-white'
                 }`}
@@ -183,6 +292,8 @@ export const WordPressAdminView: React.FC<WordPressAdminViewProps> = ({
               <div
                 onClick={() => {
                   setSelectedLeadForEdit(null);
+                  setSelectedServiceForEdit(null);
+                  setIsCreatingService(false);
                   setCurrentSubmenu('leads');
                 }}
                 className={`flex items-center gap-3 px-4 py-2.5 text-xs font-semibold cursor-pointer transition ${
@@ -198,10 +309,12 @@ export const WordPressAdminView: React.FC<WordPressAdminViewProps> = ({
               <div
                 onClick={() => {
                   setSelectedLeadForEdit(null);
+                  setSelectedServiceForEdit(null);
+                  setIsCreatingService(false);
                   setCurrentSubmenu('services');
                 }}
                 className={`flex items-center gap-3 px-4 py-2.5 text-xs font-semibold cursor-pointer transition ${
-                  currentSubmenu === 'services' && !selectedLeadForEdit
+                  currentSubmenu === 'services' || selectedServiceForEdit || isCreatingService
                     ? 'bg-[#2271b1] text-white'
                     : 'text-[#c3c4c7] hover:bg-[#135e96]/30 hover:text-white'
                 }`}
@@ -213,10 +326,12 @@ export const WordPressAdminView: React.FC<WordPressAdminViewProps> = ({
               <div
                 onClick={() => {
                   setSelectedLeadForEdit(null);
+                  setSelectedServiceForEdit(null);
+                  setIsCreatingService(false);
                   setCurrentSubmenu('settings');
                 }}
                 className={`flex items-center gap-3 px-4 py-2.5 text-xs font-semibold cursor-pointer transition ${
-                  currentSubmenu === 'settings' && !selectedLeadForEdit
+                  currentSubmenu === 'settings' && !selectedLeadForEdit && !selectedServiceForEdit && !isCreatingService
                     ? 'bg-[#2271b1] text-white'
                     : 'text-[#c3c4c7] hover:bg-[#135e96]/30 hover:text-white'
                 }`}
@@ -624,45 +739,324 @@ export const WordPressAdminView: React.FC<WordPressAdminViewProps> = ({
             </div>
           )}
 
-          {/* 4. SERVICES TABLE */}
+          {/* 4. SERVICES LIST & CRUD (edit.php?post_type=lms_service) */}
           {currentSubmenu === 'services' && !selectedLeadForEdit && (
-            <div className="space-y-4 max-w-5xl">
-              <h1 className="text-2xl font-normal text-[#1d2327]">Services (Custom Post Type)</h1>
-              <div className="bg-white border border-[#c3c4c7] shadow-sm overflow-x-auto">
-                <table className="w-full text-left text-xs border-collapse">
-                  <thead>
-                    <tr className="border-b border-[#c3c4c7] bg-[#f6f7f7] text-[#2c3338] font-bold">
-                      <th className="py-2.5 px-3">Service Name</th>
-                      <th className="py-2.5 px-3">Base Price</th>
-                      <th className="py-2.5 px-3">Billing Model</th>
-                      <th className="py-2.5 px-3">Category</th>
-                      <th className="py-2.5 px-3">Status</th>
-                      <th className="py-2.5 px-3">Total Leads</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-[#f0f0f1]">
-                    {services.map((svc) => (
-                      <tr key={svc.id} className="hover:bg-[#f6f7f7]">
-                        <td className="py-3 px-3 font-bold text-[#2271b1]">{svc.title}</td>
-                        <td className="py-3 px-3 font-semibold">{formatCurrency(svc.price)}</td>
-                        <td className="py-3 px-3 text-[#50575e]">{svc.billing_type}</td>
-                        <td className="py-3 px-3">{svc.category}</td>
-                        <td className="py-3 px-3">
-                          <span
-                            className={`font-semibold ${
-                              svc.status === 'active' ? 'text-emerald-700' : 'text-[#8c8f94]'
-                            }`}
-                          >
-                            ● {svc.status}
-                          </span>
-                        </td>
-                        <td className="py-3 px-3 font-bold">{svc.leads_count || 0}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            </div>
+            <>
+              {/* Form View: Add New or Edit Service */}
+              {(isCreatingService || selectedServiceForEdit) ? (
+                <div className="space-y-4 max-w-5xl">
+                  <div className="flex items-center justify-between">
+                    <div className="flex items-center gap-3">
+                      <button
+                        onClick={() => {
+                          setSelectedServiceForEdit(null);
+                          setIsCreatingService(false);
+                        }}
+                        className="p-1.5 rounded hover:bg-[#dcdcde] text-[#50575e]"
+                        title="Back to services list"
+                      >
+                        <ArrowLeft className="w-5 h-5" />
+                      </button>
+                      <h1 className="text-2xl font-normal text-[#1d2327]">
+                        {selectedServiceForEdit ? (
+                          <>Edit Service: <strong>{selectedServiceForEdit.title}</strong></>
+                        ) : (
+                          <>Add New Service</>
+                        )}
+                      </h1>
+                    </div>
+                  </div>
+
+                  <form onSubmit={handleSaveServiceSubmit} className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                    {/* Main Left Meta Box */}
+                    <div className="lg:col-span-2 space-y-4">
+                      {/* Service Title & Scope */}
+                      <div className="bg-white border border-[#c3c4c7] shadow-sm">
+                        <div className="px-4 py-3 border-b border-[#c3c4c7] bg-[#f6f7f7] font-bold text-sm text-[#1d2327]">
+                          Service Title &amp; Description (Post Content)
+                        </div>
+                        <div className="p-4 space-y-3 text-xs">
+                          <div>
+                            <label className="block font-bold text-[#2c3338] mb-1">
+                              Service Title <span className="text-[#b32d2e]">*</span>
+                            </label>
+                            <input
+                              type="text"
+                              required
+                              value={serviceTitleEdit}
+                              onChange={(e) => setServiceTitleEdit(e.target.value)}
+                              placeholder="e.g. Modern Full-Stack Headless Next.js / WordPress"
+                              className="w-full border border-[#8c8f94] rounded px-3 py-1.5 text-xs text-[#2c3338] focus:border-[#2271b1]"
+                            />
+                          </div>
+
+                          <div>
+                            <label className="block font-bold text-[#2c3338] mb-1">Scope &amp; Overview Description</label>
+                            <textarea
+                              rows={4}
+                              value={serviceDescriptionEdit}
+                              onChange={(e) => setServiceDescriptionEdit(e.target.value)}
+                              placeholder="Describe the service scope, technologies used, and client deliverables..."
+                              className="w-full border border-[#8c8f94] rounded p-2 text-xs text-[#2c3338] focus:border-[#2271b1]"
+                            />
+                          </div>
+                        </div>
+                      </div>
+
+                      {/* Pricing & Deliverables Meta Box */}
+                      <div className="bg-white border border-[#c3c4c7] shadow-sm">
+                        <div className="px-4 py-3 border-b border-[#c3c4c7] bg-[#f6f7f7] font-bold text-sm text-[#1d2327]">
+                          Service Pricing &amp; Deliverables Specifications (Meta)
+                        </div>
+                        <div className="p-4 space-y-3 text-xs">
+                          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                            <div>
+                              <label className="block font-bold text-[#2c3338] mb-1">Base Price ($ USD)</label>
+                              <input
+                                type="number"
+                                min="0"
+                                step="50"
+                                value={servicePriceEdit}
+                                onChange={(e) => setServicePriceEdit(Number(e.target.value))}
+                                className="w-full border border-[#8c8f94] rounded px-3 py-1.5 text-xs text-[#2c3338]"
+                              />
+                            </div>
+
+                            <div>
+                              <label className="block font-bold text-[#2c3338] mb-1">Billing Structure</label>
+                              <select
+                                value={serviceBillingEdit}
+                                onChange={(e) => setServiceBillingEdit(e.target.value as any)}
+                                className="w-full border border-[#8c8f94] rounded px-2.5 py-1.5 text-xs bg-white text-[#2c3338]"
+                              >
+                                <option value="fixed">Fixed Price</option>
+                                <option value="one_time">One-Time Project</option>
+                                <option value="monthly">Monthly Retainer</option>
+                                <option value="hourly">Hourly Rate</option>
+                              </select>
+                            </div>
+
+                            <div>
+                              <label className="block font-bold text-[#2c3338] mb-1">Category</label>
+                              <select
+                                value={serviceCategoryEdit}
+                                onChange={(e) => setServiceCategoryEdit(e.target.value)}
+                                className="w-full border border-[#8c8f94] rounded px-2.5 py-1.5 text-xs bg-white text-[#2c3338]"
+                              >
+                                <option value="Web Development">Web Development</option>
+                                <option value="UI/UX Design">UI/UX Design</option>
+                                <option value="E-Commerce">E-Commerce</option>
+                                <option value="Cloud & DevOps">Cloud &amp; DevOps</option>
+                                <option value="SEO & Marketing">SEO &amp; Marketing</option>
+                                <option value="AI Integration">AI Integration</option>
+                              </select>
+                            </div>
+                          </div>
+
+                          <div>
+                            <label className="block font-bold text-[#2c3338] mb-1">Estimated Delivery Timeline (Days)</label>
+                            <input
+                              type="number"
+                              min="1"
+                              value={serviceDeliveryEdit}
+                              onChange={(e) => setServiceDeliveryEdit(Number(e.target.value))}
+                              className="w-full sm:w-48 border border-[#8c8f94] rounded px-3 py-1.5 text-xs text-[#2c3338]"
+                            />
+                          </div>
+
+                          {/* Key Deliverables Checklist */}
+                          <div className="pt-2 border-t border-[#dcdcde]">
+                            <label className="block font-bold text-[#2c3338] mb-1">Included Deliverables &amp; Features</label>
+                            <div className="space-y-1.5 mb-2 max-h-36 overflow-y-auto">
+                              {serviceFeaturesEdit.map((feat, idx) => (
+                                <div
+                                  key={idx}
+                                  className="flex items-center justify-between gap-2 px-3 py-1.5 rounded bg-[#f6f7f7] border border-[#dcdcde] text-xs"
+                                >
+                                  <span>{feat}</span>
+                                  <button
+                                    type="button"
+                                    onClick={() => handleRemoveFeatureItem(idx)}
+                                    className="text-[#8c8f94] hover:text-[#b32d2e]"
+                                  >
+                                    <Trash2 className="w-3.5 h-3.5" />
+                                  </button>
+                                </div>
+                              ))}
+                            </div>
+                            <div className="flex gap-2">
+                              <input
+                                type="text"
+                                value={newFeatureInput}
+                                onChange={(e) => setNewFeatureInput(e.target.value)}
+                                onKeyDown={(e) => {
+                                  if (e.key === 'Enter') {
+                                    e.preventDefault();
+                                    handleAddFeatureItem();
+                                  }
+                                }}
+                                placeholder="Add key deliverable (e.g. REST API, Responsive Design)..."
+                                className="flex-1 border border-[#8c8f94] rounded px-3 py-1.5 text-xs text-[#2c3338]"
+                              />
+                              <button
+                                type="button"
+                                onClick={handleAddFeatureItem}
+                                className="px-3 py-1.5 bg-[#f6f7f7] hover:bg-[#dcdcde] border border-[#c3c4c7] rounded text-xs font-semibold text-[#2c3338]"
+                              >
+                                Add Deliverable
+                              </button>
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+
+                    {/* Right Sidebar Meta Box (Publish & Actions) */}
+                    <div className="space-y-4">
+                      <div className="bg-white border border-[#c3c4c7] shadow-sm">
+                        <div className="px-4 py-3 border-b border-[#c3c4c7] bg-[#f6f7f7] font-bold text-sm text-[#1d2327]">
+                          Publish Status
+                        </div>
+                        <div className="p-4 space-y-3 text-xs">
+                          <div>
+                            <label className="block font-bold text-[#2c3338] mb-1">Service Status:</label>
+                            <select
+                              value={serviceStatusEdit}
+                              onChange={(e) => setServiceStatusEdit(e.target.value as 'active' | 'inactive')}
+                              className="w-full border border-[#8c8f94] rounded px-2.5 py-1.5 bg-white text-xs font-semibold"
+                            >
+                              <option value="active">Active (Available for Inquiries)</option>
+                              <option value="inactive">Inactive (Archived)</option>
+                            </select>
+                          </div>
+
+                          <div className="pt-3 border-t border-[#dcdcde] flex items-center justify-between gap-2">
+                            {selectedServiceForEdit && (
+                              <button
+                                type="button"
+                                onClick={() => handleDeleteServiceClick(selectedServiceForEdit)}
+                                className="text-[#b32d2e] hover:underline text-xs font-semibold flex items-center gap-1"
+                                title="Delete service"
+                              >
+                                <Trash2 className="w-3.5 h-3.5" />
+                                <span>Delete</span>
+                              </button>
+                            )}
+
+                            <button
+                              type="submit"
+                              disabled={isSavingService}
+                              className={`px-4 py-2 bg-[#2271b1] hover:bg-[#135e96] disabled:opacity-50 text-white font-bold rounded text-xs transition shadow-sm ${
+                                !selectedServiceForEdit ? 'w-full' : ''
+                              }`}
+                            >
+                              {isSavingService ? 'Saving...' : selectedServiceForEdit ? 'Update Service' : 'Publish Service'}
+                            </button>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  </form>
+                </div>
+              ) : (
+                /* Table View: All Services with Add, Edit, Delete */
+                <div className="space-y-4 max-w-5xl">
+                  <div className="flex items-center justify-between">
+                    <div className="flex items-center gap-3">
+                      <h1 className="text-2xl font-normal text-[#1d2327]">Services</h1>
+                      <button
+                        onClick={handleCreateServiceClick}
+                        className="px-2.5 py-1 bg-white hover:bg-[#2271b1] hover:text-white text-[#2271b1] border border-[#2271b1] rounded text-xs font-semibold transition flex items-center gap-1"
+                      >
+                        <Plus className="w-3 h-3" />
+                        <span>Add New Service</span>
+                      </button>
+                      <span className="text-xs bg-white border border-[#c3c4c7] px-2 py-0.5 rounded text-[#50575e]">
+                        Post Type: <code>lms_service</code>
+                      </span>
+                    </div>
+                  </div>
+
+                  <div className="bg-white border border-[#c3c4c7] shadow-sm overflow-x-auto">
+                    <table className="w-full text-left text-xs border-collapse">
+                      <thead>
+                        <tr className="border-b border-[#c3c4c7] bg-[#f6f7f7] text-[#2c3338] font-bold">
+                          <th className="py-2.5 px-3">Service Name</th>
+                          <th className="py-2.5 px-3">Base Price</th>
+                          <th className="py-2.5 px-3">Billing Model</th>
+                          <th className="py-2.5 px-3">Category</th>
+                          <th className="py-2.5 px-3">Status</th>
+                          <th className="py-2.5 px-3">Total Leads</th>
+                          <th className="py-2.5 px-3 text-right">Actions</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-[#f0f0f1]">
+                        {services.map((svc) => (
+                          <tr key={svc.id} className="hover:bg-[#f6f7f7] transition group">
+                            <td className="py-3 px-3">
+                              <button
+                                onClick={() => handleEditServiceClick(svc)}
+                                className="font-bold text-[#2271b1] hover:underline text-left block"
+                              >
+                                {svc.title}
+                              </button>
+                              <div className="flex items-center gap-1.5 text-[10px] text-[#8c8f94] mt-0.5">
+                                <span>ID: {svc.id}</span>
+                                <span>•</span>
+                                <button
+                                  onClick={() => handleEditServiceClick(svc)}
+                                  className="text-[#2271b1] hover:underline"
+                                >
+                                  Edit
+                                </button>
+                                <span>•</span>
+                                <button
+                                  onClick={() => handleDeleteServiceClick(svc)}
+                                  className="text-[#b32d2e] hover:underline"
+                                >
+                                  Trash
+                                </button>
+                              </div>
+                            </td>
+                            <td className="py-3 px-3 font-semibold text-[#1d2327]">{formatCurrency(svc.price)}</td>
+                            <td className="py-3 px-3 text-[#50575e]">{svc.billing_type}</td>
+                            <td className="py-3 px-3">{svc.category}</td>
+                            <td className="py-3 px-3">
+                              <span
+                                className={`font-semibold ${
+                                  svc.status === 'active' ? 'text-emerald-700' : 'text-[#8c8f94]'
+                                }`}
+                              >
+                                ● {svc.status}
+                              </span>
+                            </td>
+                            <td className="py-3 px-3 font-bold text-[#1d2327]">{svc.leads_count || 0}</td>
+                            <td className="py-3 px-3 text-right whitespace-nowrap">
+                              <div className="flex items-center justify-end gap-1.5">
+                                <button
+                                  onClick={() => handleEditServiceClick(svc)}
+                                  className="px-2.5 py-1 bg-[#f6f7f7] hover:bg-[#2271b1] hover:text-white border border-[#c3c4c7] rounded text-[11px] font-semibold transition"
+                                >
+                                  Edit
+                                </button>
+                                <button
+                                  onClick={() => handleDeleteServiceClick(svc)}
+                                  className="px-2.5 py-1 bg-[#f6f7f7] hover:bg-[#b32d2e] hover:text-white text-[#b32d2e] border border-[#c3c4c7] hover:border-[#b32d2e] rounded text-[11px] font-semibold transition flex items-center gap-1"
+                                  title="Delete Service"
+                                >
+                                  <Trash2 className="w-3 h-3" />
+                                  <span>Delete</span>
+                                </button>
+                              </div>
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+              )}
+            </>
           )}
 
           {/* 5. WORDPRESS PLUGIN SETTINGS SCREEN */}
