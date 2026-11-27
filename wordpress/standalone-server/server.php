@@ -295,6 +295,22 @@ $path = rtrim($path, '/');
 
 header('Content-Type: application/json; charset=utf-8');
 
+// Root / namespace info endpoint
+if ($path === '' || $path === '/' || $path === '/lead-management/v1') {
+    echo json_encode([
+        'namespace' => 'lead-management/v1',
+        'status' => 'active',
+        'message' => 'WordPress REST API for Lead Management System is active and running.',
+        'routes' => [
+            'analytics' => '/wp-json/lead-management/v1/analytics',
+            'leads' => '/wp-json/lead-management/v1/leads',
+            'services' => '/wp-json/lead-management/v1/services',
+            'auth' => '/wp-json/lead-management/v1/auth/login'
+        ]
+    ], JSON_PRETTY_PRINT);
+    exit;
+}
+
 // 1. Auth Endpoint
 if (($path === '/lead-management/v1/auth/login' || $path === '/auth/login') && $method === 'POST') {
     $raw = json_decode(file_get_contents('php://input'), true) ?: $_POST;
