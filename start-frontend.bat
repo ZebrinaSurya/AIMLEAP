@@ -1,6 +1,10 @@
 @echo off
 title Lead Management - React Frontend
-echo Starting React Vite Frontend on http://127.0.0.1:5173 ...
 cd frontend
-npm run dev
+if not exist node_modules (
+    echo Installing dependencies...
+    call npm install
+)
+echo Starting React Vite Frontend on http://127.0.0.1:5173 ...
+call npm run dev
 pause

@@ -78,20 +78,32 @@ You can run the application in **three different modes** depending on your local
 ### Mode 1: Instant Quick Start (Recommended for Evaluators)
 > **Requires only PHP and Node.js** (Zero MySQL or Apache configuration required).
 
-1. **Start the PHP REST API Server**:
+#### Option A: 1-Click Startup (Windows)
+1. Double-click **`start-backend.bat`** *(starts the PHP REST API server on `http://127.0.0.1:8000`)*.
+2. Double-click **`start-frontend.bat`** *(installs dependencies and starts React on `http://127.0.0.1:5173`)*.
+3. Open **`http://127.0.0.1:5173/`** in your browser.
+
+#### Option B: From the Terminal
+1. **Clone the repository**:
    ```bash
-   cd wordpress/standalone-server
+   git clone https://github.com/ZebrinaSurya/AIMLEAP.git
+   cd AIMLEAP
+   ```
+
+2. **Start the PHP REST API Server (Terminal 1)**:
+   ```bash
    php -S 127.0.0.1:8000 server.php
    ```
    *The REST API server will start on `http://127.0.0.1:8000/wp-json/lead-management/v1/`.*
 
-2. **Start the React Frontend** (in a separate terminal):
+3. **Start the React Frontend (Terminal 2)**:
    ```bash
    cd frontend
    npm install
    npm run dev
    ```
-3. Open your browser at **`http://127.0.0.1:5173/`**.
+
+4. Open your browser at **`http://127.0.0.1:5173/`**.
 
 ---
 
